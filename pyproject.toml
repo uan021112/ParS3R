@@ -1,12 +1,13 @@
 [build-system]
-requires = ["flit_core>=3.7,<4"]
-build-backend = "flit_core.buildapi"
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
 
 [project]
 name = "pars3r"
 version = "0.1.0"
 description = "Multi-view geometry and hierarchical part segmentation with ParS3R"
 readme = "README.md"
+license-files = ["LICENSE-DA3"]
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.1", "einops", "safetensors", "numpy", "Pillow>=9.1",
@@ -19,4 +20,7 @@ demo = ["viser>=1.0.30,<2"]
 
 [project.scripts]
 pars3r = "pars3r.__main__:main"
-pars3r-demo = "pars3r.demo_viser:main"
+pars3r-demo = "demo_viser:main"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["pars3r", "demo_viser.py"]

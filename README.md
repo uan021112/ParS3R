@@ -1,11 +1,8 @@
 <div align="center">
 <h1>ParS3R: Feed-Forward Part-Aware Hierarchical Semantic 3D Scene Reconstruction</h1>
 <p>
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#detailed-usage">Python API</a> ·
-  <a href="#interactive-demo">Interactive Demo</a> ·
-  <a href="#exporting-predictions">Export Predictions</a> ·
-  <a href="https://huggingface.co/Luan1112/ParS3R">Model Repository</a>
+  <a href="demo_viser.py">Demo</a> |
+  <a href="https://huggingface.co/Luan1112/ParS3R">Checkpoints</a>
 </p>
 </div>
 
@@ -23,7 +20,7 @@ Use Python 3.10 or newer and install PyTorch for your CPU or CUDA device. From t
 python -m pip install .
 ```
 
-You need a **complete 16-D DA3Part Giant checkpoint** (`.bin`, `.pt`, or `.safetensors`). The [Hugging Face model repository](https://huggingface.co/Luan1112/ParS3R) is separate from this code repository. The examples use `checkpoints/pars3r-giant-16d.safetensors`; the package does not download weights automatically. A 32-D checkpoint or a standard DA3 checkpoint without the part head will not load.
+Download the [16-D Giant checkpoint](https://huggingface.co/Luan1112/ParS3R/resolve/main/pars3r-giant-16d.safetensors) to `checkpoints/pars3r-giant-16d.safetensors` ([SHA-256](https://huggingface.co/Luan1112/ParS3R/raw/main/pars3r-giant-16d.safetensors.sha256)). Weights are not downloaded automatically. The loader also accepts complete 16-D DA3Part Giant `.bin` or `.pt` files, but not 32-D checkpoints or standard DA3 checkpoints without the part head.
 
 Replace the checkpoint and image paths below with your own. Load the model once and reuse it across scenes:
 
@@ -81,11 +78,11 @@ The decoder normalizes the features, averages them within 3D voxels per view, cl
 
 ### Viser 3D Viewer
 
-To explore a reconstruction directly from images, install the optional viewer dependency and launch:
+From the repository root, install the viewer dependency and launch the demo on your images:
 
 ```bash
 python -m pip install '.[demo]'
-pars3r-demo --checkpoint checkpoints/pars3r-giant-16d.safetensors --images scene/images
+python demo_viser.py --checkpoint checkpoints/pars3r-giant-16d.safetensors --images scene/images
 ```
 
 Open the address printed by the server (default `http://127.0.0.1:8080`). Drag to orbit, scroll to zoom, or click a camera frustum to see its captured viewpoint. Use **Color by** to switch between RGB and part levels, **Frame** to isolate a view, and **Confidence percentile** to filter points. These controls do not rerun inference. `--max-points` caps only the number of points sent to the browser.
@@ -97,7 +94,7 @@ Open the address printed by the server (default `http://127.0.0.1:8080`). Drag t
 
 </details>
 
-To reopen a [scene exported with `--save-predictions`](#exporting-predictions), run `pars3r-demo --scene runs/room`. Replay does not require a checkpoint, the original images, or a GPU. The server binds to loopback by default; for a remote machine, forward the port with `ssh -L 8080:127.0.0.1:8080 user@server`.
+To reopen a [saved scene](#exporting-predictions) without a checkpoint, the original images, or a GPU, run `python demo_viser.py --scene runs/room`. After installation, `pars3r-demo` accepts the same arguments from any directory. The server binds to loopback by default; for a remote machine, forward the port with `ssh -L 8080:127.0.0.1:8080 user@server`.
 
 ## Exporting Predictions
 

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import torch
 
-from ._cli import add_inference_options, predict_from_args
-from .viewer_data import ViewerData
+from pars3r._cli import add_inference_options, predict_from_args
+from pars3r.viewer_data import ViewerData
 
 
 def main() -> None:
@@ -31,7 +31,7 @@ def main() -> None:
         if exc.name != "viser":
             raise
         parser.error("the viewer needs Viser; install it with: python -m pip install '.[demo]'")
-    from .viewer import populate_viewer
+    from pars3r.viewer import populate_viewer
 
     if args.scene is not None:
         try:
