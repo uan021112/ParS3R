@@ -1,0 +1,22 @@
+[build-system]
+requires = ["flit_core>=3.7,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "pars3r"
+version = "0.1.0"
+description = "Multi-view geometry and hierarchical part segmentation with ParS3R"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.1", "einops", "safetensors", "numpy", "Pillow>=9.1",
+    "scikit-learn", "hdbscan",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+demo = ["viser>=1.0.30,<2"]
+
+[project.scripts]
+pars3r = "pars3r.__main__:main"
+pars3r-demo = "pars3r.demo_viser:main"

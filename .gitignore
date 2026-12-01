@@ -1,0 +1,16 @@
+# Model artifacts are distributed through the Hugging Face model repository.
+/checkpoints/
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# Local inference output, environments and build artifacts.
+/runs/
+/.venv/
+/.env
+__pycache__/
+.pytest_cache/
+/build/
+/dist/
+*.egg-info/
