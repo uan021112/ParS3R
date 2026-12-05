@@ -12,8 +12,9 @@ from .inference import ScenePrediction
 
 
 def label_palette(count: int) -> np.ndarray:
-    """Shared RGB colors for consecutive part IDs in saved masks and the 3D viewer."""
+    """Shared RGB colors for part IDs, with a final gray entry for label -1."""
     colors = [hsv_to_rgb((label * 0.618034) % 1, 0.72, 0.95) for label in range(count)]
+    colors.append((0.5, 0.5, 0.5))  # Also handles an all-noise scene (count == 0).
     return (np.asarray(colors) * 255).astype(np.uint8)
 
 

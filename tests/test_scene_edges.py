@@ -1,6 +1,8 @@
 import numpy as np
+import pytest
 from PIL import Image
 
+from pars3r import hierarchy
 from pars3r.geometry import unproject
 from pars3r.hierarchy import segment_parts
 from pars3r.inference import _load_views
@@ -31,7 +33,7 @@ def test_unprojection_inverts_world_to_camera():
 
 
 def test_joint_tree_shares_labels_and_deduplicates_equivalent_cuts():
-    n = 600
+    n = 300  # Each cluster has 600 points across views, above min_cluster_size=500.
     rng = np.random.default_rng(42)
     pixels = np.repeat(np.eye(3, 16, dtype=np.float32), n, axis=0)
     pixels += rng.normal(0, 0.001, pixels.shape).astype(np.float32)
@@ -50,10 +52,58 @@ def test_joint_tree_shares_labels_and_deduplicates_equivalent_cuts():
     assert not np.any(coarse)
 
 
-def test_all_noise_emits_one_mask_for_the_highest_requested_ratio():
+@pytest.mark.parametrize("ratios, counts", [((1.0, 0.5, 0.1), (3, 2, 1)), ((0.5, 0.1), (2, 1))])
+def test_noise_is_excluded_from_prototypes_and_stays_unlabeled(monkeypatch, ratios, counts):
+    raw_labels = np.array([-1, 4, 4, 7, 7, 12, 12, -1])
+    pixels = np.eye(4, 16, dtype=np.float32)[[3, 0, 0, 1, 1, 2, 2, 3]]
+    features = np.broadcast_to(pixels, (2, 1, 8, 16))
+    xyz = np.zeros((2, 1, 8, 3), np.float32)
+    xyz[:, 0, :, 0] = np.arange(8)
+
+    def fit_hdbscan(self, features):
+        self.labels_ = np.tile(raw_labels, 2)
+        return self
+
+    fit_tree = hierarchy.AgglomerativeClustering.fit
+    prototypes = []
+
+    def check_prototypes(self, centroids):
+        prototypes.append(centroids.copy())
+        return fit_tree(self, centroids)
+
+    monkeypatch.setattr(hierarchy.HDBSCAN, "fit", fit_hdbscan)
+    monkeypatch.setattr(hierarchy.AgglomerativeClustering, "fit", check_prototypes)
+    levels = segment_parts(xyz, features, ratios=ratios)
+    assert len(prototypes) == 1
+    np.testing.assert_array_equal(prototypes[0], np.eye(3, 16, dtype=np.float32))
+    assert list(levels) == list(ratios)
+    noise = np.broadcast_to(raw_labels == -1, (2, 1, 8))
+    for masks, count in zip(levels.values(), counts):
+        np.testing.assert_array_equal(masks == -1, noise)
+        np.testing.assert_array_equal(np.unique(masks[~noise]), np.arange(count))
+        np.testing.assert_array_equal(masks[0], masks[1])
+        for label in (4, 7, 12):
+            assert np.unique(masks[:, 0, raw_labels == label]).size == 1
+
+
+def test_single_cluster_keeps_noise_unlabeled(monkeypatch):
+    def fit_hdbscan(self, features):
+        self.labels_ = np.array([-1, 3, 3, -1])
+        return self
+
+    monkeypatch.setattr(hierarchy.HDBSCAN, "fit", fit_hdbscan)
+    xyz = np.zeros((1, 1, 4, 3), np.float32)
+    features = np.zeros((1, 1, 4, 16), np.float32)
+    features[..., 0] = 1
+    levels = segment_parts(xyz, features, ratios=(0.2, 0.7))
+    assert list(levels) == [0.7]
+    np.testing.assert_array_equal(levels[0.7], [[[-1, 0, 0, -1]]])
+
+
+def test_all_noise_emits_one_unlabeled_mask_for_the_highest_requested_ratio():
     xyz = np.zeros((1, 14, 14, 3), np.float32)
     features = np.zeros((1, 14, 14, 16), np.float32)
     features[..., 0] = 1
     levels = segment_parts(xyz, features, ratios=(0.2, 0.7))
     assert list(levels) == [0.7]
-    np.testing.assert_array_equal(levels[0.7], np.zeros((1, 14, 14), np.int64))
+    np.testing.assert_array_equal(levels[0.7], np.full((1, 14, 14), -1, np.int64))

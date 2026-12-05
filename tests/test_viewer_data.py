@@ -1,6 +1,9 @@
+import json
+
 import numpy as np
 import pytest
 import torch
+from PIL import Image
 
 from pars3r.export import save_scene
 from pars3r.inference import ScenePrediction, View
@@ -55,6 +58,26 @@ def test_saved_scene_recovers_live_geometry_levels_and_selections(tmp_path):
     np.testing.assert_array_equal(loaded.extrinsics, prediction.extrinsics[:, :3].numpy())
     for view in (None, 0, 1):
         np.testing.assert_array_equal(loaded.indices(view, 25, 2), live.indices(view, 25, 2))
+
+
+@pytest.mark.parametrize("all_noise", [False, True])
+def test_saved_scene_preserves_noise_labels_and_uses_gray_previews(tmp_path, all_noise):
+    prediction = _prediction()
+    labels = np.full(prediction.rgb.shape[:3], -1, np.int64)
+    if not all_noise:
+        labels[0, :2] = np.arange(8).reshape(2, 4) % 2
+    prediction.masks = {0.75: labels}
+    save_scene(prediction, tmp_path, save_predictions=True)
+    np.testing.assert_array_equal(ViewerData.load(tmp_path).masks[0.75], labels)
+    manifest = json.loads((tmp_path / "scene.json").read_text())
+    assert manifest["levels"][0]["cluster_count"] == (0 if all_noise else 2)
+    for view, mask in enumerate(labels):
+        path = tmp_path / f"hierarchical_masks/level_00/mask_colored_{view:04d}.png"
+        with Image.open(path) as image:
+            colors = np.asarray(image)
+        noise = mask == -1
+        np.testing.assert_array_equal(colors[noise], np.full((noise.sum(), 3), 127, np.uint8))
+        assert (np.ptp(colors[~noise], axis=-1) > 0).all()
 
 
 def test_saved_scene_rejects_transposed_mask_with_same_pixel_count(tmp_path):

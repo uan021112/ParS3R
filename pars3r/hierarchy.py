@@ -5,7 +5,7 @@ from numbers import Real
 import numpy as np
 from hdbscan import HDBSCAN
 from sklearn.cluster import AgglomerativeClustering
-from sklearn.neighbors import NearestNeighbors, kneighbors_graph
+from sklearn.neighbors import kneighbors_graph
 
 
 def _smooth_view(points, features, out):
@@ -21,21 +21,16 @@ def _smooth_view(points, features, out):
 
 def _leaf_labels(features):
     labels = HDBSCAN(cluster_selection_epsilon=0.005, min_samples=50,
-                     min_cluster_size=1000, allow_single_cluster=False).fit(features).labels_
-    noise = labels == -1
-    if noise.all():
-        labels.fill(0)
-        return labels, 1
-    if noise.any():
-        assigned = ~noise
-        nearest = NearestNeighbors(n_neighbors=1).fit(features[assigned])
-        indices = nearest.kneighbors(features[noise], return_distance=False)[:, 0]
-        labels[noise] = labels[assigned][indices]
-    unique, leaf = np.unique(labels, return_inverse=True)
+                     min_cluster_size=500, allow_single_cluster=False).fit(features).labels_
+    assigned = labels >= 0
+    unique, inverse = np.unique(labels[assigned], return_inverse=True)
+    leaf = np.full(labels.shape, -1, dtype=np.int64)
+    leaf[assigned] = inverse
     return leaf, len(unique)
 
 
 def _merge_tree(features, leaf, count):
+    # Noise (label -1) never contributes to the cluster prototypes.
     centroids = np.stack([features[leaf == i].mean(axis=0) for i in range(count)])
     graph = kneighbors_graph(centroids, n_neighbors=min(10, count - 1), mode="connectivity",
                              include_self=False)
@@ -74,6 +69,7 @@ def segment_parts(world_points: np.ndarray, unit_features: np.ndarray,
 
     Features must already be unit-normalized, with 16 channels last. Voxel
     averaging is independent per view; all subsequent clustering is joint.
+    HDBSCAN noise remains unlabeled (-1) at every cut and is not a cluster.
     """
     try:
         ratios = tuple(ratios)
@@ -102,6 +98,7 @@ def segment_parts(world_points: np.ndarray, unit_features: np.ndarray,
         masks[cuts[count]] = leaf.reshape(grid).astype(np.int64, copy=False)
     if min(cuts) == count:
         return masks
+    assigned = leaf >= 0
     sets = _DisjointSets(2 * count - 1)
     for i, (left, right) in enumerate(_merge_tree(flat, leaf, count)):
         node = count + i
@@ -111,7 +108,9 @@ def segment_parts(world_points: np.ndarray, unit_features: np.ndarray,
         if remaining in cuts:
             roots = [sets.find(j) for j in range(count)]
             _, labels = np.unique(roots, return_inverse=True)
-            masks[cuts[remaining]] = labels[leaf].reshape(grid)
+            merged = np.full_like(leaf, -1)
+            merged[assigned] = labels[leaf[assigned]]
+            masks[cuts[remaining]] = merged.reshape(grid)
             if len(masks) == len(cuts):
                 break
     return masks

@@ -66,11 +66,11 @@ To overlay labels on an original image, crop the mask to `mask[v, :h, :w]` using
 | `intrinsics` | `[V, 3, 3]` | Camera intrinsics on the inference grid |
 | `part_features` | `[V, H, W, 16]` | Raw part features before normalization or smoothing |
 | `world_points`, `rgb` | `[V, H, W, 3]` | World coordinates and corresponding RGB colors |
-| `masks[ratio]` | `[V, H, W]` | Integer part labels at one cut of the hierarchy |
+| `masks[ratio]` | `[V, H, W]` | Integer part labels at one cut of the hierarchy; `-1` means unlabeled noise |
 
 `V` is the number of views. The depth, camera and feature tensors stay on the model device. Points, RGB and masks are NumPy arrays on the CPU. If you only need the network outputs, call `model(x)` with float32 RGB in `[0, 1]`, shaped `[B, V, 3, H, W]` with `H` and `W` divisible by 14. This skips clustering; the raw `part_feat` output is **channel-first**, `[B, V, 16, H, W]`.
 
-The decoder normalizes the features, averages them within 3D voxels per view, clusters all views together with HDBSCAN, and merges neighboring feature clusters. The default `cluster_ratios=(1.0, 0.5, 0.1)` asks for 100%, 50% and 10% of the initial cluster count, **not confidence thresholds**. Masks are ordered fine to coarse. Cuts yielding the same number of clusters appear only once; an all-noise result yields a single region.
+The decoder normalizes the features, averages them within 3D voxels per view, clusters all views together with HDBSCAN (`min_cluster_size=500`), and merges neighboring feature clusters. HDBSCAN noise points are excluded from cluster prototypes and remain unlabeled (`-1`) at every hierarchy level; they appear gray in color previews and the 3D viewer. The default `cluster_ratios=(1.0, 0.5, 0.1)` asks for 100%, 50% and 10% of the initial non-noise cluster count, **not confidence thresholds**. Masks are ordered fine to coarse. Cuts yielding the same number of clusters appear only once; an all-noise result yields one all-`-1` mask at the highest requested ratio, with zero clusters.
 
 </details>
 
