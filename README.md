@@ -137,8 +137,6 @@ If you use ParS3R or PartScene in your research, please cite:
 }
 ```
 
-[Download BibTeX](pars3r.bib).
-
 ## Acknowledgements
 
 The model builds on [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3) and [DINOv2](https://github.com/facebookresearch/dinov2). The interactive demo uses [Viser](https://github.com/viser-project/viser) and follows the point-cloud and camera interactions of [VGGT](https://github.com/facebookresearch/vggt).
