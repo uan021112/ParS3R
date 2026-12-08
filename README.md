@@ -1,6 +1,8 @@
 <div align="center">
 <h1>ParS3R: Feed-Forward Part-Aware Hierarchical Semantic 3D Scene Reconstruction</h1>
 <p>
+  <a href="https://arxiv.org/abs/2612.09524">Paper</a> |
+  <a href="https://uan021112.github.io/ParS3R/">Project Page</a> |
   <a href="demo_viser.py">Demo</a> |
   <a href="https://huggingface.co/Luan1112/ParS3R">Checkpoints</a>
 </p>
@@ -118,6 +120,24 @@ runs/room/
 ```
 
 `predictions.npz` contains `rgb`, `depth`, `depth_conf`, `extrinsics`, `intrinsics`, `part_features`, and `world_points`. Use the `.npy` masks for analysis and `scene.json` to associate each view and level with its files.
+
+## Citation
+
+If you use ParS3R or PartScene in your research, please cite:
+
+```bibtex
+@misc{luan2026pars3r,
+  title={ParS3R: Feed-Forward Part-Aware Hierarchical Semantic 3D Scene Reconstruction},
+  author={Tianchi Luan and Yuze Wang and Yue Qi},
+  year={2026},
+  eprint={2612.09524},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV},
+  url={https://arxiv.org/abs/2612.09524},
+}
+```
+
+[Download BibTeX](pars3r.bib).
 
 ## Acknowledgements
 
